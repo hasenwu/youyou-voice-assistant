@@ -1,0 +1,24 @@
+# 优优智能语音中控 — 运行依赖（不含训练依赖）
+# 安装方式：pip install -r requirements.txt
+# PyTorch 需根据 CUDA 版本单独安装：https://pytorch.org
+
+# ── 核心推理 ──
+torch>=2.0.0
+torchaudio>=2.0.0
+numpy>=1.24.0
+
+# ── Web 服务 ──
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# ── TTS ──
+edge-tts>=6.1.0
+
+# ── 音频采集 ──
+PyAudio>=0.2.13
+
+# ── 图像处理 ──
+Pillow>=10.0.0
+
+# ── 音频处理 ──
+soundfile>=0.12.0

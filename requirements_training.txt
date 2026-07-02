@@ -1,0 +1,17 @@
+# ASR 模型训练 + 推理所需的依赖
+# 使用方法：
+#   pip install -r requirements_training.txt
+# 注意：PyTorch 需根据你的 CUDA 版本单独安装
+#   有 NVIDIA GPU:  https://pytorch.org 选择对应版本
+#   无 GPU (CPU)： pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+
+torch>=2.0.0
+torchaudio>=2.0.0
+transformers>=4.30.0
+datasets>=2.14.0
+librosa>=0.10.0
+accelerate>=0.20.0
+evaluate>=0.4.0
+jiwer>=3.0.0
+tensorboard>=2.13.0
+soundfile>=0.12.0

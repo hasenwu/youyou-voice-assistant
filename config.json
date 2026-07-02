@@ -1,0 +1,93 @@
+{
+    "device": {
+        "default_ip": "172.20.10.3",
+        "adb_port": 5555,
+        "adb_timeout": 10,
+        "reconnect_interval": 30,
+        "reconnect_max_retries": 3
+    },
+
+    "icon_coords": {
+        "蓝牙": {
+            "横屏": [1031, 399],
+            "竖屏": [780, 534]
+        },
+        "护眼模式": {
+            "横屏": [1294, 736],
+            "竖屏": [1042, 724]
+        },
+        "夜间模式": {
+            "横屏": [1032, 375],
+            "竖屏": [767, 544]
+        }
+    },
+
+    "app_mapping": {
+        "b站": "tv.danmaku.bilibilihd",
+        "哔哩哔哩": "tv.danmaku.bilibilihd",
+        "bilibili": "tv.danmaku.bilibilihd",
+        "edge": "com.microsoft.emmx",
+        "浏览器": "com.microsoft.emmx",
+        "酷狗": "com.kugou.android.lite",
+        "音乐": "com.kugou.android.lite",
+        "qq": "com.tencent.mobileqq",
+        "聊天": "com.tencent.mobileqq",
+        "设置": "com.android.settings",
+        "相机": "com.sec.android.app.camera",
+        "拍照": "com.sec.android.app.camera"
+    },
+
+    "action_app_mapping": {
+        "open_bilibili": {"name": "B站", "package": "tv.danmaku.bilibilihd"},
+        "open_qq":       {"name": "QQ", "package": "com.tencent.mobileqq"},
+        "open_kugou":    {"name": "酷狗", "package": "com.kugou.android.lite"},
+        "open_camera":   {"name": "相机", "package": "com.sec.android.app.camera"},
+        "open_settings": {"name": "设置", "package": "com.android.settings"}
+    },
+
+    "keyevent_mapping": {
+        "go_home":           {"cmd": "input keyevent 3",  "feedback": "已返回主页"},
+        "go_back":           {"cmd": "input keyevent 4",  "feedback": "已返回"},
+        "mute":              {"cmd": "input keyevent 164","feedback": "已静音"},
+        "unmute":            {"cmd": "input keyevent 164","feedback": "声音已恢复"},
+        "volume_up":         {"cmd": "input keyevent 24", "feedback": "音量已调高"},
+        "volume_down":       {"cmd": "input keyevent 25", "feedback": "音量已调低"},
+        "media_play":        {"cmd": "input keyevent 126","feedback": "已播放"},
+        "media_pause":       {"cmd": "input keyevent 127","feedback": "已暂停"},
+        "media_play_pause":  {"cmd": "input keyevent 85", "feedback": "播放/暂停"},
+        "media_next":        {"cmd": "input keyevent 87", "feedback": "下一首"},
+        "media_previous":    {"cmd": "input keyevent 88", "feedback": "上一首"},
+        "camera_shoot":      {"cmd": "input keyevent 27", "feedback": "拍照完成"},
+        "open_control_center":{"cmd": "cmd statusbar expand-settings", "feedback": "控制中心已打开"},
+        "swipe_up":          {"cmd": "input swipe 500 800 500 200 100", "feedback": "已上滑"},
+        "swipe_down":        {"cmd": "input swipe 500 200 500 800 100", "feedback": "已下滑"},
+        "swipe_left":        {"cmd": "input swipe 800 500 200 500 100", "feedback": "已左滑"},
+        "swipe_right":       {"cmd": "input swipe 200 500 800 500 100", "feedback": "已右滑"}
+    },
+
+    "toggle_mapping": {
+        "toggle_bluetooth": "蓝牙", "open_bluetooth": "蓝牙", "close_bluetooth": "蓝牙",
+        "toggle_eye_care": "护眼模式", "open_eye_care": "护眼模式", "close_eye_care": "护眼模式",
+        "toggle_night_mode": "夜间模式", "open_night_mode": "夜间模式", "close_night_mode": "夜间模式"
+    },
+
+    "night_mode_swipe": "input swipe 800 500 200 500 100",
+
+    "brightness_step": 50,
+    "brightness_max": 255,
+    "brightness_min": 0,
+    "volume_max_percent": 100,
+    "volume_max_device": 15,
+
+    "voice_listener": {
+        "threshold_rms": 600,
+        "vad_prob_threshold": 0.5,
+        "silence_timeout_ms": 800,
+        "max_record_seconds": 6,
+        "sample_rate": 16000,
+        "prebuffer_ms": 500
+    },
+
+    "wake_window_seconds": 8,
+    "confidence_threshold": 0.4
+}

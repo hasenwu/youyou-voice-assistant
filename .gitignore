@@ -1,0 +1,64 @@
+# IDE
+.idea/
+.writing/
+__pycache__/
+*.pyc
+
+# 数据集（太大，不提交）
+dataset/
+dataset_augmented/
+
+# 预训练模型 & 权重
+pretrained_models/
+asr_model_paraformer/
+conformer_finetuned/
+whisper_finetuned/
+*.pt
+*.onnx
+*.zip
+
+# 录音文件
+asr_test_recordings/
+ptt_recordings/
+tts_output/
+*.wav
+
+# 文档处理临时脚本
+_add_*.py
+_apply_*.py
+_draft_*.*
+_embed_*.py
+_extract_*.py
+_fix_*.py
+_format_*.py
+_gen_*.py
+_insert_*.py
+_review_*.html
+_set_tnr_*.py
+
+# 图片（临时截图等）
+screenshot.png
+current_screen.png
+
+# 日志
+*.log
+*.jsonl
+train_log.txt
+training_log.txt
+
+# 第三方库
+CosyVoice/
+
+# 文档 & 论文
+docs/
+papers/
+交接文件/
+交接文件.zip
+
+# 其他
+wenet.zip
+tts_training_data/
+web_ui/temp*.wav
+*.sketch
+__MACOSX/
+project_source_code/

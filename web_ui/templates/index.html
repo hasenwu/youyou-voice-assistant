@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>优优 · 智能语音中控</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<canvas id="particleCanvas"></canvas>
+
+<!-- Toast notification container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Message context menu -->
+<div class="msg-context-menu" id="msgContextMenu">
+    <div class="msg-context-item" onclick="copyMessageText()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        复制文本
+    </div>
+    <div class="msg-context-item" onclick="resendMessage()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        重新发送
+    </div>
+    <div class="msg-context-item" onclick="deleteMessage()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        删除
+    </div>
+</div>
+
+<!-- Background context menu -->
+<div class="msg-context-menu" id="bgContextMenu">
+    <div class="msg-context-item" onclick="clearChatHistory()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+        清空聊天记录
+    </div>
+</div>
+
+<!-- Command palette -->
+<div class="cmd-palette-overlay" id="cmdPaletteOverlay" onclick="if(event.target===this)closeCmdPalette()">
+    <div class="cmd-palette">
+        <div class="cmd-palette-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="cmd-palette-input" id="cmdPaletteInput" placeholder="输入指令或搜索..." oninput="filterCmdPalette()">
+            <span class="cmd-palette-hint">Esc</span>
+        </div>
+        <div class="cmd-palette-list" id="cmdPaletteList"></div>
+    </div>
+</div>
+
+<div class="app-container" data-component="app-shell">
+
+    <!-- ═══ Header ═══ -->
+    <header class="app-header" data-component="app-header">
+        <div class="header-brand">
+            <img src="/static/icon_youyou_logo.png" id="headerLogo" class="header-logo" alt="优优">
+            <div class="header-text">
+                <span class="header-title">优优</span>
+                <span class="header-badge">网页控制设备助手</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <span class="header-status" id="headerConnStatus">
+                <span class="dot dot-gray"></span>
+                <span class="header-status-label">待连接</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- ═══ App Body ═══ -->
+    <div class="app-body">
+
+        <!-- ═══ Sidebar ═══ -->
+        <aside class="sidebar" data-component="sidebar">
+            <button class="sidebar-collapse-btn" onclick="toggleSidebar()" aria-label="折叠侧边栏">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="sidebar-inner">
+
+                <!-- Voiceprint Visualizer -->
+                <div class="voiceprint-area" data-component="brand">
+                    <canvas id="voiceprintCanvas" width="200" height="64"></canvas>
+                </div>
+
+                <!-- Device Connection -->
+                <div class="sidebar-card" data-component="device-connect">
+                    <div class="section-title">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/></svg>
+                        设备连接
+                    </div>
+                    <div class="ip-row">
+                        <input type="text" id="ipInput" value="172.20.10.4" placeholder="设备 IP 地址" aria-label="设备IP地址">
+                        <button id="connectBtn" class="btn btn-primary" onclick="connectDevice()">连接</button>
+                    </div>
+                    <div class="status-badge" id="connStatus">
+                        <span class="dot dot-red"></span> 未连接
+                    </div>
+                </div>
+
+                <!-- PTT Voice Control -->
+                <div class="sidebar-card" data-component="ptt-control">
+                    <div class="section-title">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                        按键说话
+                    </div>
+                    <button id="pttBtn" class="btn btn-ptt">
+                        <span class="ptt-key">V</span> <span class="ptt-label">按住说话</span>
+                    </button>
+                    <button id="pttAbortBtn" class="btn btn-abort" onclick="pttAbort()" style="display:none">
+                        强制停止
+                    </button>
+                    <canvas id="waveCanvas" width="200" height="60" class="wave-canvas" style="display:none"></canvas>
+                    <div class="ptt-hint" id="pttStatus">
+                        <span class="dot dot-gray"></span> 按下 <kbd>V</kbd> 说话 · <kbd>Esc</kbd> 取消
+                    </div>
+                </div>
+
+                <!-- Help -->
+                <button class="btn btn-help" onclick="showCommands()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <span>指令说明</span>
+                </button>
+
+                <!-- Mirror -->
+                <button id="mirrorBtn" class="btn btn-mirror" onclick="toggleMirror()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    <span>屏幕镜像</span>
+                </button>
+
+                <!-- Footer -->
+                <div class="sidebar-footer" data-component="user-presence">
+                    <img src="/static/icon_youyou_image.jpg" class="avatar-img" alt="优优">
+                    <div class="footer-info">
+                        <span class="footer-name">优优</span>
+                        <span class="footer-role">语音助手</span>
+                    </div>
+                    <button class="btn footer-menu-btn" onclick="toggleFooterMenu()" aria-label="打开菜单" aria-haspopup="true" aria-expanded="false">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div class="footer-menu-dropdown" id="footerMenu" role="menu" aria-label="功能菜单">
+                        <div class="footer-menu-item" onclick="toggleDarkMode()" role="menuitem" tabindex="0" aria-label="切换深色模式">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                            深色模式
+                            <span class="footer-menu-toggle" id="darkModeToggle"></span>
+                        </div>
+                        <div class="footer-menu-item" onclick="showDebugPanel()" role="menuitem" tabindex="0" aria-label="打开调试面板">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            调试面板
+                        </div>
+                        <div class="footer-menu-item" onclick="showAsrTest()" role="menuitem" tabindex="0" aria-label="打开ASR测试">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                            ASR 测试
+                        </div>
+                        <div class="footer-menu-item" onclick="showRecordings()" role="menuitem" tabindex="0" aria-label="打开录音回放">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                            录音回放
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- ═══ Mirror Panel ═══ -->
+        <div class="mirror-panel" id="mirrorPanel">
+            <div class="mirror-header">
+                <span class="mirror-title">屏幕镜像</span>
+                <span class="mirror-status" id="mirrorStatus"><span class="dot dot-green"></span> 实时</span>
+            </div>
+            <div class="mirror-body">
+                <div class="mirror-device-frame">
+                    <img id="mirrorImg" src="/static/mirror.png" alt="平板屏幕">
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ Chat Area ═══ -->
+        <main class="chat-area" data-component="chat-panel">
+
+            <div class="chat-header">
+                <div class="chat-header-info">
+                    <img src="/static/icon_youyou_image.jpg" class="chat-header-avatar">
+                    <div class="chat-header-text">
+                        <span class="chat-header-title">优优酱</span>
+                        <span class="chat-header-status"><span class="dot dot-green"></span> 在线</span>
+                    </div>
+                </div>
+                <span class="chat-header-sub" id="initTime"></span>
+            </div>
+
+            <div class="chat-messages" id="chatMessages" data-component="message-list">
+                <div class="msg-row bot">
+                    <img src="/static/icon_youyou_image.jpg" class="msg-avatar">
+                    <div class="msg-content">
+                        <div class="msg-bubble bot-bubble">
+                            你好！我是优优，你的智能语音中控。<br>
+                            先点击左侧连接设备，就可以语音或文字控制平板啦！
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New message scroll indicator -->
+            <div class="new-msg-indicator" id="newMsgIndicator">
+                <button class="new-msg-btn" onclick="scrollToBottom()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    新消息
+                </button>
+            </div>
+
+            <div class="chat-input-area" data-component="message-composer">
+                <div class="input-wrapper">
+                    <input type="text" id="chatInput" class="chat-input"
+                           placeholder="输入指令或聊天..." aria-label="输入指令或聊天"
+                           onkeydown="if(event.key==='Enter')sendMessage()">
+                    <button class="btn btn-send" onclick="sendMessage()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- ═══ Help Modal ═══ -->
+<div class="modal-overlay" id="helpModal" onclick="if(event.target===this)closeHelp()">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 可用指令列表</h3>
+            <div class="modal-header-actions">
+                <button class="btn-close btn-minimize" onclick="minimizeHelp()" title="最小化">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button class="btn-close" onclick="closeHelp()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="modal-body" id="helpContent"></div>
+    </div>
+</div>
+
+<!-- ═══ Minimized Help Widget ═══ -->
+<div class="help-mini" id="helpMini">
+    <div class="help-mini-header">
+        <span class="help-mini-title">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            指令
+        </span>
+        <div class="help-mini-actions">
+            <button class="help-mini-btn" onclick="expandHelp()" title="展开">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+            <button class="help-mini-btn" onclick="closeMinimizedHelp()" title="关闭">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+    </div>
+    <div class="help-mini-body" id="helpMiniContent"></div>
+</div>
+
+<!-- ═══ Debug Panel Modal ═══ -->
+<div class="modal-overlay" id="debugModal" onclick="if(event.target===this)closeDebug()">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> 调试面板</h3>
+            <button class="btn-close" onclick="closeDebug()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="modal-body" id="debugContent">
+            <div class="debug-loading">加载中…</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ ASR Test Modal ═══ -->
+<div class="modal-overlay" id="asrTestModal" onclick="if(event.target===this)closeAsrTest()">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> ASR 测试</h3>
+            <button class="btn-close" onclick="closeAsrTest()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="modal-body" id="asrTestContent">
+            <p class="asr-test-desc">点击录制按钮，说一句话后点击停止，查看 ASR 原始识别结果和置信度。</p>
+            <div class="asr-test-controls">
+                <button id="asrTestRecBtn" class="btn btn-primary" onclick="asrTestRecord()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    开始录制
+                </button>
+                <button id="asrBatchBtn" class="btn btn-secondary" onclick="startAsrBatchTest()" style="margin-left:8px">批量测试 36 条</button>
+                <span class="asr-test-status" id="asrTestStatus"></span>
+            </div>
+            <div class="asr-test-result" id="asrTestResult" style="display:none">
+                <div class="asr-result-row"><span class="asr-result-label">识别文本：</span><span id="asrTestText"></span></div>
+                <div class="asr-result-row"><span class="asr-result-label">置信度：</span><span id="asrTestConf"></span></div>
+                <div class="asr-result-row" id="asrRawRow" style="display:none"><span class="asr-result-label">原始解码：</span><span id="asrTestRaw"></span></div>
+                <div class="asr-result-row" id="asrCorrRow" style="display:none"><span class="asr-result-label">已纠错：</span><span id="asrTestCorr"></span></div>
+            </div>
+            <!-- 批量测试面板 -->
+            <div id="asrBatchPanel" style="display:none">
+                <div id="asrBatchHeader" style="margin-bottom:12px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                        <span id="asrBatchProgress" style="font-size:13px;font-weight:600">0 / 36</span>
+                        <span id="asrBatchAcc" style="font-size:13px;color:#888">准确率: -</span>
+                    </div>
+                    <div style="background:#2a2a3a;border-radius:4px;height:8px;overflow:hidden">
+                        <div id="asrBatchBar" style="height:100%;background:#4ade80;width:0%;transition:width 0.3s"></div>
+                    </div>
+                </div>
+                <div id="asrBatchCurrent" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;margin-bottom:12px">
+                    <div style="font-size:12px;color:#888;margin-bottom:4px">当前指令：</div>
+                    <div id="asrBatchCmd" style="font-size:20px;font-weight:700;color:#e0e0ff">锁屏</div>
+                    <div style="margin-top:10px">
+                        <button id="asrBatchRecBtn" class="btn btn-primary" onclick="asrBatchRecord()" style="width:100%">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                            开始录制
+                        </button>
+                    </div>
+                    <div id="asrBatchStatus" style="font-size:12px;color:#aaa;margin-top:8px"></div>
+                </div>
+                <div id="asrBatchList" style="max-height:300px;overflow-y:auto;font-size:12px"></div>
+                <div id="asrBatchSummary" style="display:none;margin-top:12px;padding:12px;background:#1a2a1a;border:1px solid #2a5a2a;border-radius:8px">
+                    <div style="font-weight:700;font-size:14px;color:#4ade80;margin-bottom:8px">✅ 批量测试完成</div>
+                    <div id="asrBatchSumText" style="font-size:13px"></div>
+                    <div id="asrBatchFailList" style="margin-top:8px;max-height:150px;overflow-y:auto"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ Recordings Modal ═══ -->
+<div class="modal-overlay" id="recordingsModal" onclick="if(event.target===this)closeRecordings()">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> 录音回放</h3>
+            <button class="btn-close" onclick="closeRecordings()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="modal-body" id="recordingsContent">
+            <div class="debug-loading">加载中…</div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
